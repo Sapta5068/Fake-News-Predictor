@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake News Classifier</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #ffe66d 0%, #ff6b6b 50%, #4ecdc4 100%);
+            color: #2c3e50;
+        }
+
+        /* Navbar Styles */
+        .navbar {
+            background: rgba(44, 62, 80, 0.95);
+            box-shadow: 0 4px 30px rgba(0,0,0,0.3);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            backdrop-filter: blur(15px);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 18px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #ffe66d;
+            font-size: 1.6em;
+            font-weight: 800;
+            font-family: 'Playfair Display', serif;
+            letter-spacing: 1px;
+        }
+
+        .nav-logo:hover {
+            color: #fff;
+        }
+
+        .nav-search {
+            flex: 1;
+            max-width: 450px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 50px 14px 22px;
+            border: 3px solid #ffe66d;
+            border-radius: 30px;
+            font-size: 0.95em;
+            background: rgba(255, 255, 255, 0.95);
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.2);
+            background: white;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.3em;
+            color: #ff6b6b;
+            pointer-events: none;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 35px;
+            list-style: none;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: #ecf0f1;
+            font-weight: 600;
+            transition: color 0.3s;
+            font-size: 1.05em;
+        }
+
+        .nav-link:hover {
+            color: #ffe66d;
+        }
+
+        .nav-cta {
+            background: linear-gradient(135deg, #ffe66d, #ff6b6b);
+            color: #2c3e50;
+            padding: 12px 28px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: all 0.3s;
+            box-shadow: 0 5px 20px rgba(255, 230, 109, 0.4);
+        }
+
+        .nav-cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 230, 109, 0.6);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.8em;
+            cursor: pointer;
+            color: #ffe66d;
+        }
+
+        /* Search Results */
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+            margin-top: 12px;
+            max-height: 450px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .search-results.show {
+            display: block;
+        }
+
+        .search-category {
+            padding: 18px 22px;
+            border-bottom: 2px solid #f8f9fa;
+        }
+
+        .search-category h4 {
+            color: #ff6b6b;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .search-item {
+            padding: 12px 18px;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .search-item:hover {
+            background: linear-gradient(135deg, #fff5e6, #ffe6e6);
+            transform: translateX(5px);
+        }
+
+        .search-item-icon {
+            font-size: 1.4em;
+        }
+
+        .search-item-text h5 {
+            font-size: 1em;
+            color: #2c3e50;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .search-item-text p {
+            font-size: 0.88em;
+            color: #7f8c8d;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 150px 20px 70px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,138.7C960,139,1056,117,1152,101.3C1248,85,1344,75,1392,69.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+            background-size: cover;
+            opacity: 0.3;
+        }
+
+        .hero-content {
+            max-width: 950px;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 1s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 5em;
+            margin-bottom: 25px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.2);
+            color: #2c3e50;
+            font-weight: 900;
+            line-height: 1.1;
+        }
+
+        .hero-icon {
+            font-size: 7em;
+            margin-bottom: 25px;
+            animation: swing 2s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes swing {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .hero p {
+            font-size: 1.5em;
+            margin-bottom: 45px;
+            color: #2c3e50;
+            line-height: 1.7;
+            font-weight: 400;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 20px 45px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.15em;
+            transition: all 0.3s ease;
+            display: inline-block;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: #2c3e50;
+            color: #ffe66d;
+            box-shadow: 0 10px 30px rgba(44, 62, 80, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 40px rgba(44, 62, 80, 0.4);
+            background: #34495e;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #2c3e50;
+            border: 4px solid #2c3e50;
+        }
+
+        .btn-secondary:hover {
+            background: #2c3e50;
+            color: white;
+        }
+
+        /* Features Section */
+        .features {
+            background: white;
+            padding: 100px 20px;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 60px;
+            color: #2c3e50;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 45px;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border-top: 5px solid #ff6b6b;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            border-top-color: #ffe66d;
+        }
+
+        .feature-icon {
+            font-size: 4em;
+            margin-bottom: 25px;
+            display: block;
+        }
+
+        .feature-card h3 {
+            font-size: 1.7em;
+            margin-bottom: 18px;
+            color: #2c3e50;
+            font-weight: 700;
+        }
+
+        .feature-card p {
+            color: #7f8c8d;
+            line-height: 1.7;
+            font-size: 1.05em;
+        }
+
+        /* How It Works */
+        .how-it-works {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 100px 20px;
+            color: white;
+        }
+
+        .how-it-works .section-title {
+            color: #ffe66d;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 35px;
+            margin-top: 60px;
+        }
+
+        .step {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 35px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 230, 109, 0.3);
+        }
+
+        .step-number {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #ffe66d, #ff6b6b);
+            color: #2c3e50;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2em;
+            font-weight: 900;
+            margin: 0 auto 25px;
+            box-shadow: 0 8px 20px rgba(255, 230, 109, 0.4);
+        }
+
+        .step h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            color: #ffe66d;
+            font-weight: 700;
+        }
+
+        .step p {
+            color: #ecf0f1;
+            line-height: 1.7;
+            font-size: 1.05em;
+        }
+
+        /* Stats Section */
+        .stats {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffe66d 100%);
+            padding: 80px 20px;
+            color: #2c3e50;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 50px;
+            max-width: 1100px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .stat-item h2 {
+            font-size: 4.5em;
+            margin-bottom: 12px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+        }
+
+        .stat-item p {
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+
+        /* Technology Stack */
+        .technology {
+            background: white;
+            padding: 100px 20px;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 50px;
+        }
+
+        .tech-badge {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: #ffe66d;
+            padding: 18px 35px;
+            border-radius: 35px;
+            font-size: 1.15em;
+            font-weight: 700;
+            box-shadow: 0 6px 20px rgba(44, 62, 80, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .tech-badge:hover {
+            transform: scale(1.15) rotate(-2deg);
+            box-shadow: 0 10px 30px rgba(44, 62, 80, 0.4);
+        }
+
+        /* About Section */
+        .about {
+            background: #f8f9fa;
+            padding: 100px 20px;
+        }
+
+        .about-content {
+            max-width: 850px;
+            margin: 0 auto;
+            background: white;
+            padding: 50px;
+            border-radius: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .about-content h3 {
+            color: #ff6b6b;
+            font-size: 2em;
+            margin-bottom: 25px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+        }
+
+        .about-content p {
+            color: #7f8c8d;
+            line-height: 1.9;
+            margin-bottom: 18px;
+            font-size: 1.08em;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #fff5e6, #ffe6e6);
+            border-left: 5px solid #ff6b6b;
+            padding: 25px;
+            margin-top: 35px;
+            border-radius: 12px;
+        }
+
+        .info-box h4 {
+            color: #2c3e50;
+            margin-bottom: 12px;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .info-box p {
+            color: #2c3e50;
+        }
+
+        /* Contact Section */
+        .contact {
+            background: white;
+            padding: 100px 20px;
+        }
+
+        .contact-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 35px;
+            margin-top: 50px;
+        }
+
+        .contact-card {
+            background: linear-gradient(135deg, #f8f9fa, #fff);
+            padding: 38px;
+            border-radius: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 3px solid #ffe66d;
+        }
+
+        .contact-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+            border-color: #ff6b6b;
+        }
+
+        .contact-icon {
+            font-size: 3.5em;
+            margin-bottom: 18px;
+            color: #ff6b6b;
+        }
+
+        .contact-card h3 {
+            margin-bottom: 12px;
+            color: #2c3e50;
+            font-size: 1.4em;
+            font-weight: 700;
+        }
+
+        .contact-card p {
+            color: #7f8c8d;
+            font-size: 1.05em;
+        }
+
+        .contact-card a {
+            color: #ff6b6b;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .contact-card a:hover {
+            text-decoration: underline;
+            color: #e74c3c;
+        }
+
+        /* Newsletter Section */
+        .newsletter {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 100px 20px;
+            text-align: center;
+            color: white;
+        }
+
+        .newsletter h2 {
+            font-size: 3em;
+            margin-bottom: 25px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            color: #ffe66d;
+        }
+
+        .newsletter p {
+            font-size: 1.3em;
+            margin-bottom: 45px;
+            color: #ecf0f1;
+        }
+
+        .newsletter-form {
+            max-width: 650px;
+            margin: 0 auto;
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .newsletter-input {
+            flex: 1;
+            min-width: 280px;
+            padding: 18px 28px;
+            border: 3px solid #ffe66d;
+            border-radius: 50px;
+            font-size: 1.05em;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .newsletter-btn {
+            padding: 18px 45px;
+            background: linear-gradient(135deg, #ffe66d, #ff6b6b);
+            color: #2c3e50;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.05em;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .newsletter-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 230, 109, 0.4);
+        }
+
+        /* Footer */
+        footer {
+            background: #1a252f;
+            color: #ecf0f1;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        footer p {
+            margin-bottom: 12px;
+            font-size: 1.05em;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .nav-menu {
+                position: fixed;
+                top: 80px;
+                left: -100%;
+                flex-direction: column;
+                background: rgba(44, 62, 80, 0.98);
+                width: 100%;
+                padding: 35px;
+                box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+                transition: left 0.3s;
+                gap: 25px;
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .nav-search {
+                order: 3;
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .hero h1 {
+                font-size: 3.2em;
+            }
+
+            .hero p {
+                font-size: 1.2em;
+            }
+
+            .section-title {
+                font-size: 2.3em;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-container {
+                flex-wrap: wrap;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .btn {
+                width: 100%;
+                max-width: 350px;
+            }
+
+            .newsletter-form {
+                flex-direction: column;
+            }
+
+            .newsletter-input {
+                width: 100%;
+            }
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            40% {
+                transform: translateX(-50%) translateY(-12px);
+            }
+            60% {
+                transform: translateX(-50%) translateY(-6px);
+            }
+        }
+
+        .scroll-indicator span {
+            font-size: 2.5em;
+            color: #2c3e50;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <span>📰</span>
+                <span>TruthLens AI</span>
+            </a>
+
+            <div class="nav-search">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    placeholder="Search classification, features, technology..."
+                    id="searchInput"
+                    autocomplete="off"
+                >
+                <span class="search-icon">🔍</span>
+                
+                <div class="search-results" id="searchResults"></div>
+            </div>
+
+            <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="#features" class="nav-link">Features</a></li>
+                <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+                <li><a href="#about" class="nav-link">About</a></li>
+                <li><a href="#contact" class="nav-link">Contact</a></li>
+                <li><a href="/classify-page" class="nav-cta">Start Classifying</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-icon">📰</div>
+            <h1>Fake News Classifier</h1>
+            <p>AI-powered news verification system using Natural Language Processing to detect fake news and misinformation instantly.</p>
+            <div class="cta-buttons">
+                <a href="/classify-page" class="btn btn-primary">🔍 Classify News</a>
+                <a href="#how-it-works" class="btn btn-secondary">Learn More</a>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>↓</span>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="container">
+            <h2 class="section-title">Key Features</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">🎯</span>
+                    <h3>High Accuracy</h3>
+                    <p>Uses Passive Aggressive Classifier with TF-IDF vectorization for reliable fake news detection with 95%+ accuracy.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">⚡</span>
+                    <h3>Instant Analysis</h3>
+                    <p>Get immediate classification results with confidence scores and detailed analysis in seconds.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">🔍</span>
+                    <h3>Red Flag Detection</h3>
+                    <p>Identifies sensational keywords, excessive punctuation, and other indicators of fake news.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">📊</span>
+                    <h3>Detailed Reports</h3>
+                    <p>Provides comprehensive analysis including word count, character analysis, and warning signals.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">🌐</span>
+                    <h3>NLP Powered</h3>
+                    <p>Advanced Natural Language Processing understands context, patterns, and linguistic features.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">📝</span>
+                    <h3>Batch Processing</h3>
+                    <p>Classify multiple articles simultaneously for efficient fact-checking workflows.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="how-it-works" id="how-it-works">
+        <div class="container">
+            <h2 class="section-title">How It Works</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3>Input Article</h3>
+                    <p>Paste the news article text or headline you want to verify for authenticity.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3>NLP Analysis</h3>
+                    <p>Our model analyzes linguistic patterns, keywords, and textual features using advanced NLP.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3>Classification</h3>
+                    <p>Receive instant classification as "Real" or "Fake" with confidence score and red flags.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h3>Make Decision</h3>
+                    <p>Use insights to verify information before sharing and combat misinformation spread.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <h2>95%+</h2>
+                <p>Classification Accuracy</p>
+            </div>
+            <div class="stat-item">
+                <h2>&lt;1s</h2>
+                <p>Analysis Time</p>
+            </div>
+            <div class="stat-item">
+                <h2>5000+</h2>
+                <p>Features Analyzed</p>
+            </div>
+            <div class="stat-item">
+                <h2>100%</h2>
+                <p>Data Private</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Stack -->
+    <section class="technology">
+        <div class="container">
+            <h2 class="section-title">Technology Stack</h2>
+            <div class="tech-stack">
+                <div class="tech-badge">🐍 Python</div>
+                <div class="tech-badge">🌶️ Flask</div>
+                <div class="tech-badge">🤖 Scikit-learn</div>
+                <div class="tech-badge">📝 NLP</div>
+                <div class="tech-badge">🔢 TF-IDF</div>
+                <div class="tech-badge">⚡ PAC Algorithm</div>
+                <div class="tech-badge">🎨 HTML/CSS/JS</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about" id="about">
+        <div class="container">
+            <h2 class="section-title">About the Model</h2>
+            <div class="about-content">
+                <h3>Classification Methodology</h3>
+                <p><strong>Algorithm:</strong> Passive Aggressive Classifier with online learning capabilities</p>
+                <p><strong>Feature Extraction:</strong> TF-IDF (Term Frequency-Inverse Document Frequency) vectorization with 5000+ features</p>
+                <p><strong>Training:</strong> Model trained on diverse news articles including real and fake news patterns</p>
+                <p><strong>Analysis:</strong> Detects sensational language, excessive punctuation, capitalization patterns, and suspicious keywords</p>
+                <p><strong>Output:</strong> Binary classification (Real/Fake) with confidence scores and red flag warnings</p>
+
+                <div class="info-box">
+                    <h4>ℹ️ Red Flags We Detect</h4>
+                    <p>Excessive CAPITAL LETTERS, multiple exclamation marks!!!, sensational keywords (SHOCKING, UNBELIEVABLE, URGENT), very short articles, suspicious claims without sources, and emotional manipulation tactics.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact" id="contact">
+        <div class="container contact-container">
+            <h2 class="section-title">Get In Touch</h2>
+            <div class="contact-grid">
+                <div class="contact-card">
+                    <div class="contact-icon">📧</div>
+                    <h3>Email Us</h3>
+                    <p><a href="mailto:info@truthlensai.com">info@truthlensai.com</a></p>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon">💬</div>
+                    <h3>Live Chat</h3>
+                    <p>Available 24/7<br>for verification support</p>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon">📱</div>
+                    <h3>Phone Support</h3>
+                    <p><a href="tel:+1234567890">+1 (234) 567-890</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Newsletter Section -->
+    <section class="newsletter">
+        <div class="container">
+            <h2>📬 Stay Informed</h2>
+            <p>Subscribe to receive updates on misinformation trends and fact-checking technology</p>
+            <form class="newsletter-form" id="newsletterForm">
+                <input 
+                    type="email" 
+                    class="newsletter-input" 
+                    placeholder="Enter your email address"
+                    required
+                    id="newsletterEmail"
+                >
+                <button type="submit" class="newsletter-btn">Subscribe</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2024 Fake News Classifier System</p>
+        <p>Built with 📰 using Flask, Scikit-learn & Natural Language Processing</p>
+        <p style="margin-top: 18px; font-size: 0.95em; opacity: 0.85;">Fighting Misinformation with AI</p>
+    </footer>
+
+    <script>
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+
+        const searchData = {
+            'Classification Options': [
+                { icon: '📝', title: 'Single Article Check', desc: 'Verify one news article', link: '/classify-page' },
+                { icon: '📊', title: 'Batch Classification', desc: 'Check multiple articles', link: '/classify-page' },
+                { icon: '🚩', title: 'Red Flag Analysis', desc: 'Identify warning signs', link: '#features' }
+            ],
+            'Features': [
+                { icon: '⚡', title: 'Instant Analysis', desc: 'Get results in seconds', link: '#features' },
+                { icon: '🔍', title: 'Red Flag Detection', desc: 'Spot fake news indicators', link: '#features' },
+                { icon: '📝', title: 'NLP Processing', desc: 'Advanced text analysis', link: '#features' }
+            ],
+            'Information': [
+                { icon: '📚', title: 'How It Works', desc: 'Learn the verification process', link: '#how-it-works' },
+                { icon: '🤖', title: 'About the Model', desc: 'NLP algorithm details', link: '#about' },
+                { icon: '📞', title: 'Contact Us', desc: 'Get support', link: '#contact' }
+            ]
+        };
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            
+            if (query.length === 0) {
+                searchResults.classList.remove('show');
+                return;
+            }
+
+            let resultsHTML = '';
+            let hasResults = false;
+
+            Object.keys(searchData).forEach(category => {
+                const items = searchData[category].filter(item => 
+                    item.title.toLowerCase().includes(query) || 
+                    item.desc.toLowerCase().includes(query) ||
+                    category.toLowerCase().includes(query)
+                );
+
+                if (items.length > 0) {
+                    hasResults = true;
+                    resultsHTML += `
+                        <div class="search-category">
+                            <h4>${category}</h4>
+                            ${items.map(item => `
+                                <div class="search-item" onclick="navigateTo('${item.link}')">
+                                    <span class="search-item-icon">${item.icon}</span>
+                                    <div class="search-item-text">
+                                        <h5>${item.title}</h5>
+                                        <p>${item.desc}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            });
+
+            if (hasResults) {
+                searchResults.innerHTML = resultsHTML;
+                searchResults.classList.add('show');
+            } else {
+                searchResults.innerHTML = `
+                    <div class="search-category">
+                        <p style="padding: 20px; text-align: center; color: #999;">No results found for "${query}"</p>
+                    </div>
+                `;
+                searchResults.classList.add('show');
+            }
+        });
+
+        // Close search results when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.classList.remove('show');
+            }
+        });
+
+        function navigateTo(link) {
+            window.location.href = link;
+        }
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navMenu = document.getElementById('navMenu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+            mobileMenuBtn.textContent = navMenu.classList.contains('active') ? '✕' : '☰';
+        });
+
+        // Close mobile menu when clicking a link
+        document.querySelectorAll('.nav-link, .nav-cta').forEach(link => {
+            link.addEventListener('click', () => {
+                navMenu.classList.remove('active');
+                mobileMenuBtn.textContent = '☰';
+            });
+        });
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const navbarHeight = document.querySelector('.navbar').offsetHeight;
+                    const targetPosition = target.offsetTop - navbarHeight - 20;
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Newsletter form submission
+        const newsletterForm = document.getElementById('newsletterForm');
+        const newsletterEmail = document.getElementById('newsletterEmail');
+
+        newsletterForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = newsletterEmail.value;
+            alert(`Thank you for subscribing! We'll send updates to ${email}`);
+            newsletterEmail.value = '';
+        });
+
+        // Navbar background change on scroll
+        const navbar = document.querySelector('.navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.style.boxShadow = '0 8px 40px rgba(0,0,0,0.4)';
+            } else {
+                navbar.style.boxShadow = '0 4px 30px rgba(0,0,0,0.3)';
+            }
+        });
+    </script>
+</body>
+</html>

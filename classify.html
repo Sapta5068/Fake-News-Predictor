@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classify News - Fake News Detector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: linear-gradient(135deg, #ffe66d, #ff6b6b);
+            color: #2c3e50;
+            padding: 12px 24px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 700;
+            box-shadow: 0 5px 20px rgba(255, 230, 109, 0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            font-size: 1.05em;
+        }
+
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 230, 109, 0.5);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 80px auto 0;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.4);
+            padding: 50px;
+            animation: slideIn 0.6s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 3em;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+        }
+
+        .sample-data {
+            background: linear-gradient(135deg, #fff5e6, #ffe6e6);
+            border-left: 5px solid #ff6b6b;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 12px;
+        }
+
+        .sample-data h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            font-weight: 700;
+        }
+
+        .sample-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .sample-btn {
+            background: linear-gradient(135deg, #ff6b6b, #c0392b);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .sample-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .sample-btn.real {
+            background: linear-gradient(135deg, #4ecdc4, #16a085);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 18px;
+            border: 3px solid #ecf0f1;
+            border-radius: 15px;
+            font-size: 1.05em;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #ffe66d;
+            box-shadow: 0 0 0 4px rgba(255, 230, 109, 0.2);
+        }
+
+        .char-counter {
+            text-align: right;
+            color: #95a5a6;
+            margin-top: 8px;
+            font-size: 0.95em;
+        }
+
+        .btn-classify {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #ffe66d, #ff6b6b);
+            color: #2c3e50;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.3em;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 25px rgba(255, 230, 109, 0.4);
+        }
+
+        .btn-classify:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 230, 109, 0.5);
+        }
+
+        .btn-classify:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 40px;
+            padding: 35px;
+            border-radius: 20px;
+            display: none;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.fake {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .result.real {
+            background: linear-gradient(135deg, #4ecdc4 0%, #16a085 100%);
+            color: white;
+        }
+
+        .result h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+        }
+
+        .result-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+            display: block;
+            animation: scaleIn 0.5s ease;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0);
+            }
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .confidence-score {
+            font-size: 3.5em;
+            font-weight: 900;
+            margin: 20px 0;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .analysis-section {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .analysis-section h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 12px 0;
+            font-size: 1.1em;
+        }
+
+        .red-flags {
+            margin-top: 20px;
+        }
+
+        .red-flags h4 {
+            font-size: 1.3em;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .flag-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .spinner {
+            border: 5px solid #ecf0f1;
+            border-top: 5px solid #ffe66d;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #7f8c8d;
+            font-weight: 700;
+            font-size: 1.2em;
+        }
+
+        .info-text {
+            font-size: 0.95em;
+            font-style: italic;
+            margin-top: 20px;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin-top: 100px;
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 2.2em;
+            }
+
+            .sample-buttons {
+                flex-direction: column;
+            }
+
+            .sample-btn {
+                width: 100%;
+            }
+
+            .result h2 {
+                font-size: 2em;
+            }
+
+            .confidence-score {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-button">← Back to Home</a>
+
+    <div class="container">
+        <h1>📰 Classify News Article</h1>
+        <p class="subtitle">Paste a news article to check if it's real or fake</p>
+
+        <div class="sample-data">
+            <h4>📋 Quick Test with Sample Articles:</h4>
+            <div class="sample-buttons">
+                <button class="sample-btn" onclick="loadFakeNews()">Load Fake News Example</button>
+                <button class="sample-btn real" onclick="loadRealNews()">Load Real News Example</button>
+            </div>
+        </div>
+
+        <form id="classificationForm">
+            <div class="form-group">
+                <label for="newsText">News Article Text:</label>
+                <textarea 
+                    id="newsText" 
+                    name="text" 
+                    placeholder="Paste your news article here... (minimum 10 characters)"
+                    required
+                    minlength="10"
+                ></textarea>
+                <div class="char-counter" id="charCounter">0 characters</div>
+            </div>
+
+            <button type="submit" class="btn-classify" id="submitBtn">
+                🔍 Classify Article
+            </button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing article with AI...</p>
+        </div>
+
+        <div id="result" class="result">
+            <div class="result-icon" id="resultIcon">❓</div>
+            <h2 id="resultTitle">Classification Result</h2>
+            <div class="confidence-score" id="confidenceScore">0%</div>
+            <p style="font-size: 1.2em; margin-bottom: 20px;" id="confidenceLabel">Confidence</p>
+
+            <div class="analysis-section">
+                <h3>📊 Text Analysis</h3>
+                <div class="stat-row">
+                    <span>Word Count:</span>
+                    <span id="wordCount">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Character Count:</span>
+                    <span id="charCount">0</span>
+                </div>
+            </div>
+
+            <div class="red-flags" id="redFlagsSection" style="display: none;">
+                <div class="analysis-section">
+                    <h4>🚩 Warning Signs Detected:</h4>
+                    <div id="redFlagsList"></div>
+                </div>
+            </div>
+
+            <p class="info-text">💡 This classification is based on AI analysis. Always verify important news from multiple credible sources.</p>
+        </div>
+    </div>
+
+    <script>
+        const newsText = document.getElementById('newsText');
+        const charCounter = document.getElementById('charCounter');
+        const form = document.getElementById('classificationForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        // Sample articles
+        const fakeNewsExamples = [
+            "SHOCKING DISCOVERY: Scientists prove earth is actually flat! Government has been lying to us for centuries!!! This UNBELIEVABLE truth will change everything you know. SHARE NOW before it gets deleted!!!",
+            "BREAKING NEWS: Celebrity reveals aliens are living among us secretly controlling world governments! URGENT - This could change everything! Mainstream media hiding the TRUTH!!!",
+            "EXPOSED: Doctors don't want you to know this ONE WEIRD TRICK that cures all diseases instantly! AMAZING discovery that pharmaceutical companies are trying to hide!!!"
+        ];
+
+        const realNewsExamples = [
+            "The stock market showed mixed results today as investors reacted to the latest economic data. Major indices ended the trading session with modest gains as analysts continue to monitor inflation trends and Federal Reserve policy decisions.",
+            "Scientists at the University of California have discovered a new species of deep-sea fish during a recent marine expedition. The findings, published in the journal Marine Biology, contribute to our understanding of ocean biodiversity.",
+            "Local community members gathered yesterday to inaugurate a new public library, made possible through fundraising efforts over the past two years. The facility will provide educational resources and programs for residents of all ages."
+        ];
+
+        // Character counter
+        newsText.addEventListener('input', () => {
+            const count = newsText.value.length;
+            charCounter.textContent = `${count} characters`;
+        });
+
+        // Load sample fake news
+        function loadFakeNews() {
+            const randomFake = fakeNewsExamples[Math.floor(Math.random() * fakeNewsExamples.length)];
+            newsText.value = randomFake;
+            charCounter.textContent = `${randomFake.length} characters`;
+        }
+
+        // Load sample real news
+        function loadRealNews() {
+            const randomReal = realNewsExamples[Math.floor(Math.random() * realNewsExamples.length)];
+            newsText.value = randomReal;
+            charCounter.textContent = `${randomReal.length} characters`;
+        }
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const text = newsText.value.trim();
+
+            if (text.length < 10) {
+                alert('Please enter at least 10 characters.');
+                return;
+            }
+
+            // Show loading
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/classify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+
+                if (response.ok) {
+                    displayResult(data);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+
+            } catch (error) {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+                alert('Error: ' + error.message + '\n\nPlease make sure the server is running.');
+            }
+        });
+
+        function displayResult(data) {
+            const resultDiv = document.getElementById('result');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            const confidenceScore = document.getElementById('confidenceScore');
+            const confidenceLabel = document.getElementById('confidenceLabel');
+            const wordCount = document.getElementById('wordCount');
+            const charCount = document.getElementById('charCount');
+            const redFlagsSection = document.getElementById('redFlagsSection');
+            const redFlagsList = document.getElementById('redFlagsList');
+
+            // Set classification
+            if (data.prediction === 1) {
+                resultDiv.className = 'result fake';
+                resultIcon.textContent = '⚠️';
+                resultTitle.textContent = 'FAKE NEWS DETECTED';
+            } else {
+                resultDiv.className = 'result real';
+                resultIcon.textContent = '✅';
+                resultTitle.textContent = 'APPEARS TO BE REAL NEWS';
+            }
+
+            // Set confidence
+            confidenceScore.textContent = data.confidence.toFixed(1) + '%';
+            confidenceLabel.textContent = data.confidence_label;
+
+            // Set statistics
+            wordCount.textContent = data.word_count;
+            charCount.textContent = data.char_count;
+
+            // Show red flags if any
+            if (data.red_flags && data.red_flags.length > 0) {
+                redFlagsSection.style.display = 'block';
+                redFlagsList.innerHTML = data.red_flags.map(flag => 
+                    `<div class="flag-item">⚠️ ${flag}</div>`
+                ).join('');
+            } else {
+                redFlagsSection.style.display = 'none';
+            }
+
+            // Show result
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>
